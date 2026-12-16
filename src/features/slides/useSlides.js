@@ -49,6 +49,8 @@ export function useSlides({ enabled }) {
       const current = slidesRef.current
       if (current.length === 0) return
 
+      // Plain digits only: Ctrl+1/2/3 belong to the mode switch.
+      if (event.ctrlKey || event.altKey || event.metaKey) return
       if (/^[0-9]$/.test(event.key)) {
         const digit = Number(event.key)
         const index = digit === 0 ? 9 : digit - 1

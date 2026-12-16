@@ -17,9 +17,19 @@ export default function DisplayView({
   imageSrc,
   mediaId,
   mediaType,
+  defaultPictureId,
+  showingDefault,
 }) {
   if (cleared) {
     return <div style={{ position: 'absolute', inset: 0, background: 'black' }} />
+  }
+
+  if (showingDefault && defaultPictureId) {
+    return (
+      <div style={{ position: 'absolute', inset: 0, background: 'black' }}>
+        <MediaContent key={`default:${defaultPictureId}`} mediaId={defaultPictureId} mediaType="photo" />
+      </div>
+    )
   }
 
   if (mode === 'slides') {
@@ -67,6 +77,11 @@ export default function DisplayView({
           fontFamily: 'sans-serif',
           textAlign: 'center',
           whiteSpace: 'pre-wrap',
+          // A lyric line too long for the screen wraps onto the next line -
+          // even a single unbroken word - with the lines kept evenly
+          // balanced instead of leaving one word dangling.
+          overflowWrap: 'anywhere',
+          textWrap: 'balance',
           textShadow: '0 2px 12px rgba(0,0,0,0.9), 0 0 4px rgba(0,0,0,0.9)',
         }}
       >
