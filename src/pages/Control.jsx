@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { send } from '../lib/channel'
-import SongEditor from '../features/song/SongEditor'
-import SongPreview from '../features/song/SongPreview'
-import SongList from '../features/song/SongList'
+import SongSlideList from '../features/song/SongSlideList'
 import { useSongs } from '../features/song/useSongs'
 import { BACKGROUNDS, DEFAULT_BACKGROUND } from '../features/background/backgrounds'
 import { DEFAULT_THEME, THEMES } from '../features/background/themes'
@@ -15,7 +13,10 @@ import { useMedia } from '../features/media/useMedia'
 import { useGlobalShortcuts } from '../features/shortcuts/useGlobalShortcuts'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ControlPreview from '../features/display/ControlPreview'
+import { useDisplaySync } from '../features/display/useDisplaySync'
 import ShortcutsHelp from '../components/ShortcutsHelp'
+import { comboLabel } from '../lib/shortcuts'
+import { shortcutChar } from '../features/song/parseSong'
 
 export default function Control() {
   const [mode, setMode] = useState('song')
@@ -25,16 +26,13 @@ export default function Control() {
     songs,
     openSongId,
     openSong,
-    activeSection,
+    activeSlideIndex: activeSongSlideIndex,
+    activeSlide: activeSongSlide,
     activationNonce,
     selectSong,
-    addSong,
-    removeSong,
-    updateSongTitle,
-    addSection,
-    updateSection,
-    removeSection,
+    selectSlide: selectSongSlide,
     selectSection,
+    navigate: navigateSong,
   } = useSongs({ enabled: mode === 'song' })
 
   const {
@@ -66,6 +64,7 @@ export default function Control() {
 
   const [background, setBackground] = useState(DEFAULT_BACKGROUND)
   const [backgroundMode, setBackgroundModeState] = useState('generated')
+  const [videoId, setVideoId] = useState(null)
   const [fontSize, setFontSizeState] = useState(4)
   const [theme, setThemeState] = useState(DEFAULT_THEME)
 
@@ -92,16 +91,8 @@ export default function Control() {
   }
 
   function handleNavigate(direction) {
-    if (mode === 'song' && openSong) {
-      if (openSong.sections.length === 0) return
-      const currentIndex = openSong.sections.findIndex(
-        (section) => section.id === openSong.activeSectionId,
-      )
-      const nextIndex =
-        currentIndex === -1
-          ? 0
-          : Math.min(openSong.sections.length - 1, Math.max(0, currentIndex + direction))
-      selectSection(openSong.id, openSong.sections[nextIndex].id)
+    if (mode === 'song') {
+      navigateSong(direction)
     } else if (mode === 'slides') {
       if (slides.length === 0) return
       const nextIndex =
@@ -127,10 +118,10 @@ export default function Control() {
   })
 
   useEffect(() => {
-    if (mode === 'song' && activeSection) {
-      send({ type: 'showText', text: activeSection.text })
+    if (mode === 'song' && activeSongSlide) {
+      send({ type: 'showText', text: activeSongSlide.text })
     }
-  }, [mode, activeSection, activationNonce])
+  }, [mode, activeSongSlide, activationNonce])
 
   useEffect(() => {
     if (mode === 'slides' && activeSlide) {
@@ -160,9 +151,19 @@ export default function Control() {
     if (!file) return
     const id = makeMediaId()
     await putBlob(id, file)
+    setVideoId(id)
     setBackgroundModeState('video')
     send({ type: 'setBackgroundMode', mode: 'video', videoId: id })
   }
+
+  const { cleared } = useDisplaySync({
+    mode,
+    background,
+    backgroundMode,
+    videoId,
+    theme,
+    fontSize,
+  })
 
   return (
     <main style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
@@ -300,34 +301,40 @@ export default function Control() {
           )}
 
           <h2>Songs</h2>
-          <SongList
-            songs={songs}
-            openSongId={openSongId}
-            onAddSong={addSong}
-            onSelectSong={selectSong}
-            onRemoveSong={removeSong}
-            onRenameSong={updateSongTitle}
-          />
-
-          {openSong ? (
-            <>
-              <h2>Song sections — {openSong.title}</h2>
-              <SongEditor
-                sections={openSong.sections}
-                activeSection={activeSection}
-                onAddSection={() => addSection(openSong.id)}
-                onUpdateSection={(sectionId, patch) =>
-                  updateSection(openSong.id, sectionId, patch)
-                }
-                onRemoveSection={(sectionId) => removeSection(openSong.id, sectionId)}
-                onSelectSection={(sectionId) => selectSection(openSong.id, sectionId)}
-              />
-
-              <h2>Live preview</h2>
-              <SongPreview activeSection={activeSection} />
-            </>
+          {songs.length === 0 ? (
+            <p>No songs found: add .txt files to the songs/ folder.</p>
           ) : (
-            <p>No song open — add one above.</p>
+            <>
+              <label>
+                Song:{' '}
+                <select value={openSongId ?? ''} onChange={(event) => selectSong(event.target.value)}>
+                  {songs.map((song) => (
+                    <option key={song.id} value={song.id}>
+                      {song.artist ? `${song.title} — ${song.artist}` : song.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div role="group" aria-label="Song sections" style={{ marginTop: 8 }}>
+                {openSong?.sections.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => selectSection(openSong.id, section.id)}
+                    title={comboLabel(section.shortcut)}
+                    style={{ marginRight: 6 }}
+                  >
+                    {section.label} ({shortcutChar(section.shortcut)})
+                  </button>
+                ))}
+              </div>
+              <SongSlideList
+                song={openSong}
+                activeIndex={activeSongSlideIndex}
+                cleared={cleared}
+                onSelectSlide={(index) => selectSongSlide(openSong.id, index)}
+              />
+            </>
           )}
         </>
       )}

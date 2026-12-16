@@ -1,0 +1,81 @@
+/* Themed through the --ctl-* custom properties (set by the Control page);
+   the fallbacks keep it readable on its own. */
+.song-slide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-slide-list__warnings {
+  margin: 0;
+  padding: 8px 10px 8px 26px;
+  border-radius: 6px;
+  border: 1px solid var(--ctl-warning-border, #d4a017);
+  background: var(--ctl-warning-surface, rgba(212, 160, 23, 0.12));
+  color: var(--ctl-warning-text, inherit);
+  font-size: 13px;
+}
+
+.song-slide-list__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.song-slide-list__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ctl-text-muted, #888);
+}
+
+.song-slide-list__key {
+  font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--ctl-border, #8884);
+  color: var(--ctl-text, inherit);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.song-slide-list__item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ctl-border, #8884);
+  background: var(--ctl-surface-raised, transparent);
+  color: var(--ctl-text, inherit);
+  cursor: pointer;
+}
+
+.song-slide-list__item:hover {
+  border-color: var(--ctl-border-strong, #8888);
+}
+
+.song-slide-list__item:focus-visible {
+  outline: 2px solid var(--ctl-accent, #f0ad4e);
+  outline-offset: 1px;
+}
+
+.song-slide-list__item[data-kind='title'] {
+  font-weight: 600;
+}
+
+.song-slide-list__item[data-live] {
+  border-color: var(--ctl-accent, #f0ad4e);
+  background: var(--ctl-accent-surface, rgba(240, 173, 78, 0.18));
+  box-shadow: inset 3px 0 0 var(--ctl-accent, #f0ad4e);
+}
