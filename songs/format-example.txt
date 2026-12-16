@@ -1,0 +1,17 @@
+*title*
+Song Format Example-Your Name Here
+*verse1-v*
+Start a section with a header line like *verse1-v*
+The name goes before the dash, the shortcut key after it
+Every line under a header becomes its own slide
+A line too long for the screen wraps onto the next line by itself
+*verse2-V*
+A capital letter means Shift plus that key: V is Shift+V
+Use it when two parts start with the same letter
+*chorus-c*
+The first line of the file is *title*
+The line after it is the song title, a dash, then the artist
+Blank lines are ignored, so space things out however you like
+*bridge-b*
+Save this file in the songs folder as name.txt
+It shows up in the song list straight away
