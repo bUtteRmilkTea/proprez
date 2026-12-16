@@ -15,11 +15,14 @@ import { useMedia } from '../features/media/useMedia'
 import { useGlobalShortcuts } from '../features/shortcuts/useGlobalShortcuts'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ControlPreview from '../features/display/ControlPreview'
+import { useDisplaySync } from '../features/display/useDisplaySync'
 import ShortcutsHelp from '../components/ShortcutsHelp'
 
 export default function Control() {
   const [mode, setMode] = useState('song')
   const [confirmClearOpen, setConfirmClearOpen] = useState(false)
+  // The live-content key at the moment Clear was confirmed (see liveKey).
+  const [clearedKey, setClearedKey] = useState(null)
 
   const {
     songs,
@@ -66,6 +69,7 @@ export default function Control() {
 
   const [background, setBackground] = useState(DEFAULT_BACKGROUND)
   const [backgroundMode, setBackgroundModeState] = useState('generated')
+  const [videoId, setVideoId] = useState(null)
   const [fontSize, setFontSizeState] = useState(4)
   const [theme, setThemeState] = useState(DEFAULT_THEME)
 
@@ -160,9 +164,37 @@ export default function Control() {
     if (!file) return
     const id = makeMediaId()
     await putBlob(id, file)
+    setVideoId(id)
     setBackgroundModeState('video')
     send({ type: 'setBackgroundMode', mode: 'video', videoId: id })
   }
+
+  // Identifies the content most recently sent to /display: it changes exactly
+  // when one of the show effects above re-sends. /display stays blank after
+  // Clear until that happens, so "cleared" = nothing new shown since Clear.
+  const liveKey =
+    mode === 'song'
+      ? activeSection && `song:${activeSection.id}:${activationNonce}`
+      : mode === 'slides'
+        ? activeSlide && `slides:${activeSlide.id}:${slideActivationNonce}`
+        : activeMediaItem && `media:${activeMediaItem.id}:${mediaActivationNonce}`
+  const cleared = clearedKey !== null && clearedKey === `${mode}|${liveKey ?? ''}`
+
+  useDisplaySync({
+    mode,
+    background,
+    backgroundMode,
+    videoId,
+    theme,
+    fontSize,
+    cleared,
+    content: {
+      text: activeSection?.text ?? '',
+      imageSrc: activeSlide?.url ?? null,
+      mediaId: activeMediaItem?.id ?? null,
+      mediaType: activeMediaItem?.type ?? null,
+    },
+  })
 
   return (
     <main style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
@@ -177,6 +209,7 @@ export default function Control() {
         onCancel={() => setConfirmClearOpen(false)}
         onConfirm={() => {
           send({ type: 'clear' })
+          setClearedKey(`${mode}|${liveKey ?? ''}`)
           setConfirmClearOpen(false)
         }}
       />
