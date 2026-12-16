@@ -17,9 +17,19 @@ export default function DisplayView({
   imageSrc,
   mediaId,
   mediaType,
+  defaultPictureId,
+  showingDefault,
 }) {
   if (cleared) {
     return <div style={{ position: 'absolute', inset: 0, background: 'black' }} />
+  }
+
+  if (showingDefault && defaultPictureId) {
+    return (
+      <div style={{ position: 'absolute', inset: 0, background: 'black' }}>
+        <MediaContent key={`default:${defaultPictureId}`} mediaId={defaultPictureId} mediaType="photo" />
+      </div>
+    )
   }
 
   if (mode === 'slides') {

@@ -14,7 +14,7 @@ import { INITIAL_DISPLAY_STATE, displayReducer } from './useDisplayState'
 // message Control has broadcast, run through the same reducer /display uses:
 // that is exactly what /display is showing, which can differ from what is
 // merely selected (e.g. switching songs doesn't change /display until a
-// slide goes live). Returns `{ cleared }` from that mirror.
+// slide goes live). Returns `{ cleared, showingDefault }` from that mirror.
 export function useDisplaySync(settings) {
   const [live, dispatch] = useReducer(displayReducer, INITIAL_DISPLAY_STATE)
   useEffect(() => onMessage(dispatch), [])
@@ -22,6 +22,7 @@ export function useDisplaySync(settings) {
   const snapshot = {
     ...settings,
     cleared: live.cleared,
+    showingDefault: live.showingDefault,
     content: {
       text: live.text,
       imageSrc: live.imageSrc,
@@ -44,5 +45,5 @@ export function useDisplaySync(settings) {
     return unsubscribe
   }, [])
 
-  return { cleared: live.cleared }
+  return { cleared: live.cleared, showingDefault: live.showingDefault }
 }
