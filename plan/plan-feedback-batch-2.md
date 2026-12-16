@@ -186,6 +186,8 @@ A duplicate explicit shortcut is reassigned the same way, starting from step 1. 
   - Every shortcut from Phases 7, 14 and 16 still works.
   - Background, theme, font size, video background, slides (images and .pptx) and media all still reach `/display`.
 
+> **Note (2026-12-16, Phase 17):** the settings panel has a fixed height (`clamp(170px, 27svh, 280px)`, about the wireframe's proportion) instead of sizing to its content. With content-sized panels, the live preview jumped in size every time the mode changed. The Clear button is labelled "Clear screen", and the background type toggle reads "Animated / Video" (it was "Generated / Video").
+
 ## Broadcast message contracts added
 
 | Message | Direction | Payload | Phase |

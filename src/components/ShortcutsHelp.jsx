@@ -1,38 +1,42 @@
 import { GLOBAL_SHORTCUTS, comboLabel } from '../lib/shortcuts'
 
-// Reference list of the fixed, global shortcuts - excludes per-section
-// shortcuts (those come from each song file and are shown in the song's
-// slide list).
+const MODE_SHORTCUTS = [
+  { keys: 'v, Shift+V, c…', description: 'Jump to a song section (keys come from the song file)' },
+  { keys: '1–9, 0', description: 'Jump to slide 1–10 (Slides mode)' },
+  { keys: 'Per item', description: 'Show a photo or video (set next to each item, Media mode)' },
+]
+
+// Reference for the fixed, global shortcuts plus the per-mode ones, in a
+// native popover (escapes every container, closes on Escape / outside click).
 export default function ShortcutsHelp() {
   return (
-    <details>
-      <summary>Keyboard shortcuts</summary>
-      <table style={{ borderCollapse: 'collapse', marginTop: 8 }}>
-        <tbody>
-          {GLOBAL_SHORTCUTS.map(({ combo, description }, i) => (
-            <tr key={i}>
-              <td style={{ padding: '2px 12px 2px 0', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-                {comboLabel(combo)}
-              </td>
-              <td style={{ padding: '2px 0' }}>{description}</td>
-            </tr>
-          ))}
-          <tr>
-            <td style={{ padding: '2px 12px 2px 0', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-              1-9, 0
-            </td>
-            <td style={{ padding: '2px 0' }}>Jump to slide 1-10 (Slides mode only)</td>
-          </tr>
-          <tr>
-            <td style={{ padding: '2px 12px 2px 0', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-              v, Shift+V, c…
-            </td>
-            <td style={{ padding: '2px 0' }}>
-              Jump to a song section (Song mode only; keys come from the song file)
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </details>
+    <>
+      <button type="button" className="ctl-button" popoverTarget="ctl-shortcuts">
+        Shortcuts
+      </button>
+      <div id="ctl-shortcuts" popover="auto" className="ctl-popover" aria-label="Keyboard shortcuts">
+        <h2 className="ctl-popover__title">Keyboard shortcuts</h2>
+        <table className="ctl-shortcuts">
+          <tbody>
+            {GLOBAL_SHORTCUTS.map(({ combo, description }) => (
+              <tr key={description}>
+                <td>
+                  <kbd>{comboLabel(combo)}</kbd>
+                </td>
+                <td>{description}</td>
+              </tr>
+            ))}
+            {MODE_SHORTCUTS.map(({ keys, description }) => (
+              <tr key={keys}>
+                <td>
+                  <kbd>{keys}</kbd>
+                </td>
+                <td>{description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
