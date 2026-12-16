@@ -21,8 +21,6 @@ import ShortcutsHelp from '../components/ShortcutsHelp'
 export default function Control() {
   const [mode, setMode] = useState('song')
   const [confirmClearOpen, setConfirmClearOpen] = useState(false)
-  // The live-content key at the moment Clear was confirmed (see liveKey).
-  const [clearedKey, setClearedKey] = useState(null)
 
   const {
     songs,
@@ -169,17 +167,6 @@ export default function Control() {
     send({ type: 'setBackgroundMode', mode: 'video', videoId: id })
   }
 
-  // Identifies the content most recently sent to /display: it changes exactly
-  // when one of the show effects above re-sends. /display stays blank after
-  // Clear until that happens, so "cleared" = nothing new shown since Clear.
-  const liveKey =
-    mode === 'song'
-      ? activeSection && `song:${activeSection.id}:${activationNonce}`
-      : mode === 'slides'
-        ? activeSlide && `slides:${activeSlide.id}:${slideActivationNonce}`
-        : activeMediaItem && `media:${activeMediaItem.id}:${mediaActivationNonce}`
-  const cleared = clearedKey !== null && clearedKey === `${mode}|${liveKey ?? ''}`
-
   useDisplaySync({
     mode,
     background,
@@ -187,13 +174,6 @@ export default function Control() {
     videoId,
     theme,
     fontSize,
-    cleared,
-    content: {
-      text: activeSection?.text ?? '',
-      imageSrc: activeSlide?.url ?? null,
-      mediaId: activeMediaItem?.id ?? null,
-      mediaType: activeMediaItem?.type ?? null,
-    },
   })
 
   return (
@@ -209,7 +189,6 @@ export default function Control() {
         onCancel={() => setConfirmClearOpen(false)}
         onConfirm={() => {
           send({ type: 'clear' })
-          setClearedKey(`${mode}|${liveKey ?? ''}`)
           setConfirmClearOpen(false)
         }}
       />

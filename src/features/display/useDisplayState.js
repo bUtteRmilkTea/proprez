@@ -4,7 +4,7 @@ import { DEFAULT_BACKGROUND } from '../background/backgrounds'
 import { DEFAULT_THEME } from '../background/themes'
 import { getBlob } from '../../lib/mediaStore'
 
-const INITIAL_STATE = {
+export const INITIAL_DISPLAY_STATE = {
   mode: 'song',
   text: '',
   background: DEFAULT_BACKGROUND,
@@ -18,14 +18,16 @@ const INITIAL_STATE = {
   theme: DEFAULT_THEME,
 }
 
-function reducer(state, message) {
+// Applies one BroadcastChannel message to the display state. Shared by
+// useDisplayState and Control's own mirror (useDisplaySync).
+export function displayReducer(state, message) {
   switch (message.type) {
     case 'syncState': {
       // Full snapshot from Control (the source of truth) - replaces every
       // field at once, so a reloaded/late tab can never keep stale state.
       const { content = {}, ...settings } = message.state
       return {
-        ...INITIAL_STATE,
+        ...INITIAL_DISPLAY_STATE,
         ...settings,
         text: content.text ?? '',
         imageSrc: content.imageSrc ?? null,
@@ -66,7 +68,7 @@ function reducer(state, message) {
 // preview, so both always reflect the exact same state. On mount it asks
 // Control for a full snapshot (requestState -> syncState).
 export function useDisplayState() {
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE)
+  const [state, dispatch] = useReducer(displayReducer, INITIAL_DISPLAY_STATE)
   const [videoUrl, setVideoUrl] = useState(null)
   const videoUrlRef = useRef(null)
   const { videoId } = state
