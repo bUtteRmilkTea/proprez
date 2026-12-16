@@ -69,8 +69,10 @@ export function isReservedCombo(combo) {
   return RESERVED_COMBOS.some((reserved) => sameCombo(reserved, combo))
 }
 
+const KEY_LABELS = { ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' }
+
 function keyLabel(key) {
-  if (key === ' ') return 'Space'
+  if (KEY_LABELS[key]) return KEY_LABELS[key]
   if (key.length === 1) return key.toUpperCase()
   return key
 }
