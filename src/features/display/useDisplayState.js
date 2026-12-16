@@ -1,59 +1,108 @@
-import { useEffect, useRef, useState } from 'react'
-import { onMessage } from '../../lib/channel'
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { onMessage, send } from '../../lib/channel'
 import { DEFAULT_BACKGROUND } from '../background/backgrounds'
 import { DEFAULT_THEME } from '../background/themes'
 import { getBlob } from '../../lib/mediaStore'
 
+export const INITIAL_DISPLAY_STATE = {
+  mode: 'song',
+  text: '',
+  background: DEFAULT_BACKGROUND,
+  backgroundMode: 'generated',
+  videoId: null,
+  imageSrc: null,
+  mediaId: null,
+  mediaType: null,
+  cleared: false,
+  // The operator's default picture (blob-store id), shown full screen after
+  // every mode switch until something in the new mode goes live.
+  defaultPictureId: null,
+  showingDefault: false,
+  fontSize: 4,
+  theme: DEFAULT_THEME,
+}
+
+// Applies one BroadcastChannel message to the display state. Shared by
+// useDisplayState and Control's own mirror (useDisplaySync).
+export function displayReducer(state, message) {
+  switch (message.type) {
+    case 'syncState': {
+      // Full snapshot from Control (the source of truth) - replaces every
+      // field at once, so a reloaded/late tab can never keep stale state.
+      const { content = {}, ...settings } = message.state
+      return {
+        ...INITIAL_DISPLAY_STATE,
+        ...settings,
+        text: content.text ?? '',
+        imageSrc: content.imageSrc ?? null,
+        mediaId: content.mediaId ?? null,
+        mediaType: content.mediaType ?? null,
+      }
+    }
+    case 'showText':
+      return { ...state, text: message.text, cleared: false, showingDefault: false }
+    case 'clear':
+      return {
+        ...state,
+        text: '',
+        imageSrc: null,
+        mediaId: null,
+        mediaType: null,
+        cleared: true,
+        showingDefault: false,
+      }
+    case 'setDefaultPicture':
+      return {
+        ...state,
+        defaultPictureId: message.pictureId ?? null,
+        showingDefault: message.pictureId ? state.showingDefault : false,
+      }
+    case 'showDefaultPicture':
+      return state.defaultPictureId ? { ...state, showingDefault: true, cleared: false } : state
+    case 'setBackground':
+      return { ...state, background: message.background }
+    case 'setBackgroundMode':
+      return {
+        ...state,
+        backgroundMode: message.mode,
+        videoId: message.videoId ?? state.videoId,
+      }
+    case 'setMode':
+      return { ...state, mode: message.mode }
+    case 'showImage':
+      return { ...state, imageSrc: message.src, cleared: false, showingDefault: false }
+    case 'setFontSize':
+      return { ...state, fontSize: message.fontSize }
+    case 'setTheme':
+      return { ...state, theme: message.theme }
+    case 'showMedia':
+      return {
+        ...state,
+        mediaId: message.mediaId,
+        mediaType: message.mediaType,
+        cleared: false,
+        showingDefault: false,
+      }
+    default:
+      return state
+  }
+}
+
 // Subscribes to the BroadcastChannel and resolves the stored video Blob into
 // a local object URL, returning everything DisplayView needs to render.
 // Used independently by both /display (fullscreen) and Control's live
-// preview, so both always reflect the exact same state.
+// preview, so both always reflect the exact same state. On mount it asks
+// Control for a full snapshot (requestState -> syncState).
 export function useDisplayState() {
-  const [mode, setMode] = useState('song')
-  const [text, setText] = useState('')
-  const [background, setBackgroundState] = useState(DEFAULT_BACKGROUND)
-  const [backgroundMode, setBackgroundMode] = useState('generated')
-  const [videoId, setVideoId] = useState(null)
+  const [state, dispatch] = useReducer(displayReducer, INITIAL_DISPLAY_STATE)
   const [videoUrl, setVideoUrl] = useState(null)
-  const [imageSrc, setImageSrc] = useState(null)
-  const [mediaId, setMediaId] = useState(null)
-  const [mediaType, setMediaType] = useState(null)
-  const [cleared, setCleared] = useState(false)
-  const [fontSize, setFontSize] = useState(4)
-  const [theme, setTheme] = useState(DEFAULT_THEME)
   const videoUrlRef = useRef(null)
+  const { videoId } = state
 
   useEffect(() => {
-    return onMessage((message) => {
-      if (message.type === 'showText') {
-        setText(message.text)
-        setCleared(false)
-      } else if (message.type === 'clear') {
-        setText('')
-        setImageSrc(null)
-        setMediaId(null)
-        setMediaType(null)
-        setCleared(true)
-      } else if (message.type === 'setBackground') {
-        setBackgroundState(message.background)
-      } else if (message.type === 'setBackgroundMode') {
-        setBackgroundMode(message.mode)
-        if (message.videoId) setVideoId(message.videoId)
-      } else if (message.type === 'setMode') {
-        setMode(message.mode)
-      } else if (message.type === 'showImage') {
-        setImageSrc(message.src)
-        setCleared(false)
-      } else if (message.type === 'setFontSize') {
-        setFontSize(message.fontSize)
-      } else if (message.type === 'setTheme') {
-        setTheme(message.theme)
-      } else if (message.type === 'showMedia') {
-        setMediaId(message.mediaId)
-        setMediaType(message.mediaType)
-        setCleared(false)
-      }
-    })
+    const unsubscribe = onMessage(dispatch)
+    send({ type: 'requestState' })
+    return unsubscribe
   }, [])
 
   // Resolve the stored video Blob into a local object URL whenever the id
@@ -80,17 +129,5 @@ export function useDisplayState() {
     }
   }, [])
 
-  return {
-    mode,
-    text,
-    background,
-    backgroundMode,
-    videoUrl,
-    imageSrc,
-    mediaId,
-    mediaType,
-    cleared,
-    fontSize,
-    theme,
-  }
+  return { ...state, videoUrl: videoId ? videoUrl : null }
 }
