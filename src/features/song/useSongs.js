@@ -1,132 +1,94 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isEditableTarget } from '../../lib/isEditableTarget'
-import { emptyCombo, matchesCombo, nextAutoKey } from '../../lib/shortcuts'
+import { matchesCombo } from '../../lib/shortcuts'
+import { getSongs, subscribeSongs } from './songLibrary'
 
-let nextSongId = 1
-let nextSectionId = 1
-
-function makeSection(shortcutKey = '') {
-  return {
-    id: nextSectionId++,
-    label: '',
-    shortcut: { ...emptyCombo(), key: shortcutKey },
-    text: '',
-  }
+function clampIndex(index, length) {
+  if (index === null || index === undefined || length === 0) return null
+  return Math.min(length - 1, Math.max(0, index))
 }
 
-// Manages a list of songs, each with its own sections (label/key/text).
-// Only the "open" song's key bindings are listened for, so different songs
-// can reuse the same keys (e.g. both bind "1" to their own Verse 1).
+// Songs loaded from the songs/ folder (read-only - edit the .txt files;
+// changes show up live under `pnpm dev`, see songLibrary.js).
+// Each song is a flat list of slides (title slide, then one per lyric line);
+// the live slide is remembered per song so switching songs and back resumes
+// where it was. Only the open song's section shortcuts are listened for, so
+// different songs can reuse the same keys.
 export function useSongs({ enabled = true } = {}) {
-  const [songs, setSongs] = useState(() => [
-    { id: nextSongId++, title: 'Song 1', sections: [], activeSectionId: null },
-  ])
+  const songs = useSyncExternalStore(subscribeSongs, getSongs)
   const [openSongId, setOpenSongId] = useState(() => songs[0]?.id ?? null)
+  const [activeIndexBySong, setActiveIndexBySong] = useState({})
   const [activationNonce, setActivationNonce] = useState(0)
-  const songsRef = useRef(songs)
-  songsRef.current = songs
 
-  const addSong = useCallback(() => {
-    const id = nextSongId++
-    setSongs((prev) => [
-      ...prev,
-      { id, title: `Song ${prev.length + 1}`, sections: [], activeSectionId: null },
-    ])
-    setOpenSongId(id)
-  }, [])
+  // A song file can disappear while the dev server is running - fall back to
+  // the first song instead of showing nothing.
+  const openSong = songs.find((song) => song.id === openSongId) ?? songs[0] ?? null
+  const activeSlideIndex = openSong
+    ? clampIndex(activeIndexBySong[openSong.id], openSong.slides.length)
+    : null
+  const activeSlide = activeSlideIndex === null ? null : openSong.slides[activeSlideIndex]
 
-  const removeSong = useCallback((songId) => {
-    setSongs((prev) => prev.filter((song) => song.id !== songId))
-    setOpenSongId((current) => {
-      if (current !== songId) return current
-      const remaining = songsRef.current.filter((song) => song.id !== songId)
-      return remaining[0]?.id ?? null
-    })
-  }, [])
+  const openSongRef = useRef(openSong)
+  const activeSlideIndexRef = useRef(activeSlideIndex)
+  useEffect(() => {
+    openSongRef.current = openSong
+    activeSlideIndexRef.current = activeSlideIndex
+  })
 
-  const updateSongTitle = useCallback((songId, title) => {
-    setSongs((prev) => prev.map((song) => (song.id === songId ? { ...song, title } : song)))
-  }, [])
-
-  const addSection = useCallback((songId) => {
-    setSongs((prev) =>
-      prev.map((song) => {
-        if (song.id !== songId) return song
-        const autoKey = nextAutoKey(song.sections.map((section) => section.shortcut))
-        return { ...song, sections: [...song.sections, makeSection(autoKey)] }
-      }),
-    )
-  }, [])
-
-  const updateSection = useCallback((songId, sectionId, patch) => {
-    setSongs((prev) =>
-      prev.map((song) =>
-        song.id === songId
-          ? {
-              ...song,
-              sections: song.sections.map((section) =>
-                section.id === sectionId ? { ...section, ...patch } : section,
-              ),
-            }
-          : song,
-      ),
-    )
-  }, [])
-
-  const removeSection = useCallback((songId, sectionId) => {
-    setSongs((prev) =>
-      prev.map((song) =>
-        song.id === songId
-          ? {
-              ...song,
-              sections: song.sections.filter((section) => section.id !== sectionId),
-              activeSectionId: song.activeSectionId === sectionId ? null : song.activeSectionId,
-            }
-          : song,
-      ),
-    )
-  }, [])
-
-  // Bumps a nonce alongside the id so re-selecting the same section still
-  // re-broadcasts (needed to resync a /display that reloaded mid-session).
-  const selectSection = useCallback((songId, sectionId) => {
-    setSongs((prev) =>
-      prev.map((song) => (song.id === songId ? { ...song, activeSectionId: sectionId } : song)),
-    )
+  // Bumps a nonce alongside the index so re-selecting the same slide still
+  // re-broadcasts (needed to resync after Clear).
+  const selectSlide = useCallback((songId, index) => {
+    setActiveIndexBySong((prev) => ({ ...prev, [songId]: index }))
     setActivationNonce((n) => n + 1)
   }, [])
+
+  const selectSection = useCallback(
+    (songId, sectionId) => {
+      const song = songs.find((s) => s.id === songId)
+      const index = song?.slides.findIndex((slide) => slide.sectionId === sectionId) ?? -1
+      if (index !== -1) selectSlide(songId, index)
+    },
+    [songs, selectSlide],
+  )
+
+  // Steps one slide (line) at a time across section boundaries, clamped.
+  const navigate = useCallback(
+    (direction) => {
+      const song = openSongRef.current
+      if (!song || song.slides.length === 0) return
+      const current = activeSlideIndexRef.current
+      const next = current === null ? 0 : clampIndex(current + direction, song.slides.length)
+      selectSlide(song.id, next)
+    },
+    [selectSlide],
+  )
 
   useEffect(() => {
     if (!enabled) return
     function handleKeyDown(event) {
       if (isEditableTarget(event.target)) return
-      const song = songsRef.current.find((s) => s.id === openSongId)
+      const song = openSongRef.current
       if (!song) return
       const match = song.sections.find((section) => matchesCombo(event, section.shortcut))
-      if (match) selectSection(song.id, match.id)
+      if (!match) return
+      // Stops e.g. a focused <select>'s type-ahead from also reacting.
+      event.preventDefault()
+      selectSection(song.id, match.id)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [openSongId, enabled, selectSection])
-
-  const openSong = songs.find((song) => song.id === openSongId) ?? null
-  const activeSection = openSong
-    ? (openSong.sections.find((section) => section.id === openSong.activeSectionId) ?? null)
-    : null
+  }, [enabled, selectSection])
 
   return {
     songs,
-    openSongId,
+    openSongId: openSong?.id ?? null,
     openSong,
-    activeSection,
+    activeSlideIndex,
+    activeSlide,
     activationNonce,
     selectSong: setOpenSongId,
-    addSong,
-    removeSong,
-    updateSongTitle,
-    addSection,
-    updateSection,
-    removeSection,
+    selectSlide,
     selectSection,
+    navigate,
   }
 }
