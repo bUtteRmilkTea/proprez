@@ -14,6 +14,10 @@ export const INITIAL_DISPLAY_STATE = {
   mediaId: null,
   mediaType: null,
   cleared: false,
+  // The operator's default picture (blob-store id), shown full screen after
+  // every mode switch until something in the new mode goes live.
+  defaultPictureId: null,
+  showingDefault: false,
   fontSize: 4,
   theme: DEFAULT_THEME,
 }
@@ -36,9 +40,25 @@ export function displayReducer(state, message) {
       }
     }
     case 'showText':
-      return { ...state, text: message.text, cleared: false }
+      return { ...state, text: message.text, cleared: false, showingDefault: false }
     case 'clear':
-      return { ...state, text: '', imageSrc: null, mediaId: null, mediaType: null, cleared: true }
+      return {
+        ...state,
+        text: '',
+        imageSrc: null,
+        mediaId: null,
+        mediaType: null,
+        cleared: true,
+        showingDefault: false,
+      }
+    case 'setDefaultPicture':
+      return {
+        ...state,
+        defaultPictureId: message.pictureId ?? null,
+        showingDefault: message.pictureId ? state.showingDefault : false,
+      }
+    case 'showDefaultPicture':
+      return state.defaultPictureId ? { ...state, showingDefault: true, cleared: false } : state
     case 'setBackground':
       return { ...state, background: message.background }
     case 'setBackgroundMode':
@@ -50,13 +70,19 @@ export function displayReducer(state, message) {
     case 'setMode':
       return { ...state, mode: message.mode }
     case 'showImage':
-      return { ...state, imageSrc: message.src, cleared: false }
+      return { ...state, imageSrc: message.src, cleared: false, showingDefault: false }
     case 'setFontSize':
       return { ...state, fontSize: message.fontSize }
     case 'setTheme':
       return { ...state, theme: message.theme }
     case 'showMedia':
-      return { ...state, mediaId: message.mediaId, mediaType: message.mediaType, cleared: false }
+      return {
+        ...state,
+        mediaId: message.mediaId,
+        mediaType: message.mediaType,
+        cleared: false,
+        showingDefault: false,
+      }
     default:
       return state
   }

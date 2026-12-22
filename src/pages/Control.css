@@ -177,6 +177,50 @@
 .ctl-modebar__actions {
   display: flex;
   gap: 8px;
+  margin-left: auto;
+}
+
+.ctl-default-pic {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctl-default-pic__show {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px 0 3px;
+  border: 1px solid var(--ctl-border);
+  border-radius: var(--ctl-radius-small);
+  background: var(--ctl-surface-raised);
+  color: var(--ctl-text);
+  font: 500 13px/1 inherit;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ctl-ease),
+    border-color 160ms var(--ctl-ease);
+}
+
+.ctl-default-pic__show:hover {
+  background: var(--ctl-surface-hover);
+  border-color: var(--ctl-border-strong);
+}
+
+.ctl-default-pic__show[data-live] {
+  border-color: var(--ctl-live);
+  background: var(--ctl-live-surface);
+}
+
+.ctl-default-pic__thumb {
+  width: 44px;
+  height: 25px;
+  border-radius: 3px;
+  object-fit: cover;
+  background: black;
 }
 
 /* Segmented control: native radios, visually restyled. */

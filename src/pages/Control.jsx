@@ -14,6 +14,8 @@ import { useGlobalShortcuts } from '../features/shortcuts/useGlobalShortcuts'
 import ControlPreview from '../features/display/ControlPreview'
 import { useDisplaySettings } from '../features/display/useDisplaySettings'
 import { useDisplaySync } from '../features/display/useDisplaySync'
+import { useDefaultPicture } from '../features/display/useDefaultPicture'
+import DefaultPictureControl from '../features/display/DefaultPictureControl'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ShortcutsHelp from '../components/ShortcutsHelp'
 import './Control.css'
@@ -39,10 +41,30 @@ export default function Control() {
   const pptx = usePptxImport()
   const media = useMedia({ enabled: mode === 'media' })
   const settings = useDisplaySettings()
+  const defaultPicture = useDefaultPicture()
+
+  // The content effects below only react to a *selection* in a mode (they
+  // don't list `mode` as a dependency), so a mode switch is handled here:
+  // with a default picture set, /display shows it until something in the
+  // new mode goes live; without one, the new mode's current item is resent.
+  const modeRef = useRef(mode)
+  useEffect(() => {
+    modeRef.current = mode
+  })
 
   function handleModeChange(next) {
+    if (next === mode) return
     setMode(next)
     send({ type: 'setMode', mode: next })
+    if (defaultPicture.picture) {
+      defaultPicture.show()
+    } else if (next === 'song' && songs.activeSlide) {
+      send({ type: 'showText', text: songs.activeSlide.text })
+    } else if (next === 'slides' && slides.activeSlide) {
+      send({ type: 'showImage', src: slides.activeSlide.url })
+    } else if (next === 'media' && media.activeItem) {
+      send({ type: 'showMedia', mediaId: media.activeItem.id, mediaType: media.activeItem.type })
+    }
   }
 
   function handleNavigate(direction) {
@@ -66,29 +88,33 @@ export default function Control() {
     onNavigate: handleNavigate,
   })
 
-  const activeSongSlide = songs.activeSlide
+  // Primitive deps: a song-file reload re-parses every song into new objects,
+  // which must not re-send (and so knock the default picture off) unless the
+  // live line's text actually changed.
+  const songText = songs.activeSlide?.text
   useEffect(() => {
-    if (mode === 'song' && activeSongSlide) {
-      send({ type: 'showText', text: activeSongSlide.text })
+    if (modeRef.current === 'song' && songText !== undefined) {
+      send({ type: 'showText', text: songText })
     }
-  }, [mode, activeSongSlide, songs.activationNonce])
+  }, [songText, songs.openSongId, songs.activeSlideIndex, songs.activationNonce])
 
   const activeSlide = slides.activeSlide
   useEffect(() => {
-    if (mode === 'slides' && activeSlide) {
+    if (modeRef.current === 'slides' && activeSlide) {
       send({ type: 'showImage', src: activeSlide.url })
     }
-  }, [mode, activeSlide, slides.activationNonce])
+  }, [activeSlide, slides.activationNonce])
 
   const activeMediaItem = media.activeItem
   useEffect(() => {
-    if (mode === 'media' && activeMediaItem) {
+    if (modeRef.current === 'media' && activeMediaItem) {
       send({ type: 'showMedia', mediaId: activeMediaItem.id, mediaType: activeMediaItem.type })
     }
-  }, [mode, activeMediaItem, media.activationNonce])
+  }, [activeMediaItem, media.activationNonce])
 
-  const { cleared } = useDisplaySync({
+  const { cleared, showingDefault } = useDisplaySync({
     mode,
+    defaultPictureId: defaultPicture.picture?.id ?? null,
     background: settings.background,
     backgroundMode: settings.backgroundMode,
     videoId: settings.videoId,
@@ -101,7 +127,10 @@ export default function Control() {
   const sidebarRef = useRef(null)
   const liveIndex =
     mode === 'song' ? songs.activeSlideIndex : mode === 'slides' ? slides.activeIndex : media.activeIndex
-  const liveKey = `${mode}:${songs.openSongId}:${liveIndex}:${cleared}`
+  // Nothing in the sidebar is live while the screen is cleared or showing
+  // the default picture.
+  const nothingLive = cleared || showingDefault
+  const liveKey = `${mode}:${songs.openSongId}:${liveIndex}:${nothingLive}`
   useEffect(() => {
     const live = sidebarRef.current?.querySelector('[aria-current="true"]')
     if (!live) return
@@ -117,8 +146,8 @@ export default function Control() {
       <div className="ctl-main">
         <section className="ctl-stage" aria-label="Audience display preview">
           <ControlPreview />
-          <span className="ctl-stage__status" data-cleared={cleared || undefined}>
-            {cleared ? 'Screen cleared' : 'Live'}
+          <span className="ctl-stage__status" data-cleared={nothingLive || undefined}>
+            {cleared ? 'Screen cleared' : showingDefault ? 'Default picture' : 'Live'}
           </span>
         </section>
 
@@ -140,6 +169,13 @@ export default function Control() {
               </label>
             ))}
           </div>
+          <DefaultPictureControl
+            picture={defaultPicture.picture}
+            showing={showingDefault}
+            onChoose={defaultPicture.choose}
+            onShow={defaultPicture.show}
+            onRemove={defaultPicture.remove}
+          />
           <div className="ctl-modebar__actions">
             <ShortcutsHelp />
             <button
@@ -202,7 +238,7 @@ export default function Control() {
               <SongSlideList
                 song={openSong}
                 activeIndex={songs.activeSlideIndex}
-                cleared={cleared}
+                cleared={nothingLive}
                 onSelectSlide={(index) => songs.selectSlide(openSong.id, index)}
               />
             ) : (
@@ -214,7 +250,7 @@ export default function Control() {
             <SlidesList
               slides={slides.slides}
               activeIndex={slides.activeIndex}
-              cleared={cleared}
+              cleared={nothingLive}
               onSelect={slides.setActiveIndex}
             />
           )}
@@ -222,7 +258,7 @@ export default function Control() {
             <MediaList
               items={media.items}
               activeIndex={media.activeIndex}
-              cleared={cleared}
+              cleared={nothingLive}
               onSelect={media.setActiveIndex}
               onUpdateShortcut={media.updateItemShortcut}
             />
