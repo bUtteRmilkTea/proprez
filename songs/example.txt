@@ -8,6 +8,6 @@ testtesttesttesttesttesttesttesttesttest
 testtesttesttesttesttesttesttesttesttest
 testtesttesttesttesttesttesttesttesttest
 testtesttesttesttesttesttesttesttesttest
-*chorus-v*
+*chorus-c*
 112345112345112345112345112345112345112345
 112345112345112345112345112345112345112345

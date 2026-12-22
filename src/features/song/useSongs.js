@@ -11,8 +11,7 @@ function clampIndex(index, length) {
 // Songs loaded from the songs/ folder (read-only - edit the .txt files;
 // changes show up live under `pnpm dev`, see songLibrary.js).
 // Each song is a flat list of slides (title slide, then one per lyric line);
-// the live slide is remembered per song so switching songs and back resumes
-// where it was. Only the open song's section shortcuts are listened for, so
+// opening a song starts at its title slide. Only the open song's section shortcuts are listened for, so
 // different songs can reuse the same keys.
 export function useSongs({ enabled = true } = {}) {
   const songs = useSyncExternalStore(subscribeSongs, getSongs)
@@ -41,6 +40,16 @@ export function useSongs({ enabled = true } = {}) {
     setActiveIndexBySong((prev) => ({ ...prev, [songId]: index }))
     setActivationNonce((n) => n + 1)
   }, [])
+
+  // Opening a song (picker or Ctrl+Left/Right) goes straight to its title
+  // slide, which goes live when Song mode is active.
+  const selectSong = useCallback(
+    (songId) => {
+      setOpenSongId(songId)
+      selectSlide(songId, 0)
+    },
+    [selectSlide],
+  )
 
   const selectSection = useCallback(
     (songId, sectionId) => {
@@ -86,7 +95,7 @@ export function useSongs({ enabled = true } = {}) {
     activeSlideIndex,
     activeSlide,
     activationNonce,
-    selectSong: setOpenSongId,
+    selectSong,
     selectSlide,
     selectSection,
     navigate,
