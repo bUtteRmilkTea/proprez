@@ -26,7 +26,13 @@ export default function ShortcutRecorder({ combo, onChange }) {
       onClick={() => setRecording(true)}
       onKeyDown={recording ? handleKeyDown : undefined}
       onBlur={() => setRecording(false)}
-      style={{ width: 110 }}
+      className="ctl-button ctl-button--small ctl-recorder"
+      data-recording={recording || undefined}
+      aria-label={
+        recording
+          ? 'Press the new shortcut, or Escape to cancel'
+          : `Shortcut: ${combo?.key ? comboLabel(combo) : 'none'}. Click to change`
+      }
     >
       {recording ? 'Press keys…' : combo?.key ? comboLabel(combo) : 'Set shortcut'}
     </button>

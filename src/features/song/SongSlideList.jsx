@@ -51,7 +51,8 @@ export default function SongSlideList({ song, activeIndex, cleared = false, onSe
                   aria-current={live ? 'true' : undefined}
                   onClick={() => onSelectSlide(index)}
                 >
-                  {slide.text}
+                  <span className="song-slide-list__text">{slide.text}</span>
+                  {live && <span className="ctl-live-tag">Live</span>}
                 </button>
               )
             })}
