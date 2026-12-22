@@ -16,7 +16,11 @@ export default function GradientDrift({ colors = DEFAULT_COLORS }) {
         style={{
           position: 'absolute',
           inset: 0,
-          background: `linear-gradient(120deg, ${colors.join(', ')})`,
+          // backgroundImage, not the `background` shorthand: when React
+          // updates a shorthand (e.g. on a theme change) the browser resets
+          // background-size to auto, and the drift animation (which moves
+          // background-position) then has nothing to move.
+          backgroundImage: `linear-gradient(120deg, ${colors.join(', ')})`,
           backgroundSize: '400% 400%',
           animation: 'proprez-gradient-drift 18s ease infinite',
         }}

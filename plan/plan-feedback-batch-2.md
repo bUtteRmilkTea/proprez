@@ -220,3 +220,26 @@ All existing messages keep their current payloads.
 - Phase 15: re-run every row of the reproduction table above in two tabs (`/control`, `/display`). All rows must end in the correct state.
 - Phase 16: walk through the Phase 16 acceptance criteria with `songs/example.txt`, then add a file while the dev server runs.
 - Phase 17: screenshots of `/control` at 1366×768 and 1920×1080 in each mode, with a live item highlighted, attached to the PR.
+
+---
+
+# Batch 3 (Phases 18–20), added 2026-12-16
+
+Feedback after Phases 15–17. Same per-phase branch/commit/PR workflow. None of #20–#22 was merged yet, so Phase 18 is stacked on `feat/operator-layout`, and each later phase on the one before.
+
+## Phase 18 — Display fixes (`feat/display-fixes`)
+
+- **The animated background stops after changing the theme (bg colour).** Reproduced: after a theme change, `GradientDrift`'s computed `background-size` fell from `400% 400%` to `auto`. React updates the inline `background` *shorthand*, which resets `background-size`, so the drift animation (which moves `background-position`) has nothing to move. A reloaded `/display` hit it too, because the synced theme arrives as an update. Fix: set `backgroundImage` instead of the shorthand. Moving shapes and particles were unaffected.
+- **Long lyric lines break automatically:** add `overflow-wrap: anywhere` (so even a single unbroken word wraps) and `text-wrap: balance` (even line lengths) to the lyric text in `DisplayView`.
+- **Acceptance:** after any theme change, every animation keeps moving, including on a reloaded `/display`. A line wider than the screen wraps onto several centred lines with no horizontal overflow.
+
+## Phase 19 — Song switching and format example (`feat/song-title-and-example`)
+
+- Changing song (picker or `Ctrl+Left/Right`) goes straight to that song's title slide, which goes live when in Song mode.
+- Add `songs/format-example.txt`, a song whose own slides explain the format, and `songs/README.md` with the full rules. The README is ignored by the loader, which only reads `.txt`. Fix the `*chorus-v*` typo in `songs/example.txt`.
+
+## Phase 20 — Default picture (`feat/default-picture`)
+
+- The operator picks a **default picture** (stored in the IndexedDB blob store, like Media). Whenever the mode changes (Song / Slides / Media), `/display` first shows the default picture. The mode's content appears once an item is chosen in that mode. With no default picture set, mode switching behaves as before.
+- New messages: `setDefaultPicture { pictureId }` and `showDefaultPicture`. Any `show*` message or `clear` ends the default picture. The sync snapshot carries `defaultPictureId` and `showingDefault`.
+- While the default picture is showing, the sidebar marks nothing as live, and the stage tag reads "Default picture".
