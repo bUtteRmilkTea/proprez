@@ -131,6 +131,8 @@ A duplicate explicit shortcut is reassigned the same way, starting from step 1. 
   - Left/Right walk line by line through the whole song.
   - With `pnpm dev` running, saving a new `.txt` into `songs/` makes it appear without restarting the server.
 
+> **Note (2026-12-16, Phase 16):** the songs are served by a small Vite plugin (`vite-plugins/songs.js`, as `import files from 'virtual:songs'`), not by `import.meta.glob`. With the glob, each `.txt` file was a module in Vite's graph. Deleting a song file, or re-adding one deleted earlier, then made Vite fully reload `/control`, and a reloaded Control resets `/display` (Phase 15), so the screen went blank mid-service. The plugin pushes the new song list over a custom HMR event instead (`songLibrary.js` + `useSyncExternalStore` in `useSongs`). Adding, editing and removing files all update live without a reload. `dist/` builds still bake the songs in.
+
 ## Phase 17 — Operator Screen Redesign
 
 **Goal:** Rebuild `/control` to match the wireframe: one screen with no page scroll, a large live view, a mode switch, a per-mode settings panel, and a scrollable content sidebar that highlights what is live.
