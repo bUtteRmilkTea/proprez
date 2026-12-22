@@ -15,6 +15,7 @@ import { useMedia } from '../features/media/useMedia'
 import { useGlobalShortcuts } from '../features/shortcuts/useGlobalShortcuts'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ControlPreview from '../features/display/ControlPreview'
+import { useDisplaySync } from '../features/display/useDisplaySync'
 import ShortcutsHelp from '../components/ShortcutsHelp'
 
 export default function Control() {
@@ -66,6 +67,7 @@ export default function Control() {
 
   const [background, setBackground] = useState(DEFAULT_BACKGROUND)
   const [backgroundMode, setBackgroundModeState] = useState('generated')
+  const [videoId, setVideoId] = useState(null)
   const [fontSize, setFontSizeState] = useState(4)
   const [theme, setThemeState] = useState(DEFAULT_THEME)
 
@@ -160,9 +162,19 @@ export default function Control() {
     if (!file) return
     const id = makeMediaId()
     await putBlob(id, file)
+    setVideoId(id)
     setBackgroundModeState('video')
     send({ type: 'setBackgroundMode', mode: 'video', videoId: id })
   }
+
+  useDisplaySync({
+    mode,
+    background,
+    backgroundMode,
+    videoId,
+    theme,
+    fontSize,
+  })
 
   return (
     <main style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
